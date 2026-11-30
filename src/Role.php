@@ -11,7 +11,7 @@ class Role
 
     public array $parents = [];
     public array $children = [];
-    public array $permissions = [];
+    private array $permissions = [];
 
     public function __construct(Rbac $rbac, string $name)
     {
@@ -63,8 +63,9 @@ class Role
 
     public function addPermission(string $permission): void
     {
-        $this->permissions[] = $permission;
-        $this->permissions = array_unique($this->permissions);
+        if (!in_array($permission, $this->permissions, true)) {
+            $this->permissions[] = $permission;
+        }
     }
 
     /** @return string[] */

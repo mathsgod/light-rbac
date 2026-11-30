@@ -10,7 +10,7 @@ class User
     public readonly string $name;
 
     public array $roles = [];
-    public array $permissions = [];
+    private array $permissions = [];
 
     public function __construct(Rbac $rbac, string $name)
     {
@@ -37,8 +37,9 @@ class User
 
     public function addPermission(string $action): void
     {
-        $this->permissions[] = $action;
-        $this->permissions = array_unique($this->permissions);
+        if (!in_array($action, $this->permissions, true)) {
+            $this->permissions[] = $action;
+        }
     }
 
     public function is(string $role): bool

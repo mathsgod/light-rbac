@@ -42,6 +42,10 @@ $role->addPermission('post:read');
 $role->addPermission('post:write');
 ```
 
+Use `addPermission()` to grant a permission directly to a role or user. Adding the same string again leaves its original position in the list.
+
+The `$permissions` property is private on both `Role` and `User`. If your code accessed it directly, use `addPermission()` to add entries and `getPermissions(false)` to read the directly assigned permissions. Call `getPermissions()` to also include permissions from child roles for a role, or from assigned roles for a user.
+
 ### Wildcard Permissions
 
 Use `*` to grant all permissions:
