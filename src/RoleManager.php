@@ -14,14 +14,20 @@ class RoleManager
 
     public function remove(string $name): void
     {
-        unset($this->roles[$name]);
-        foreach ($this->roles as $role) {
-            $role->removeChild($name);
+        $role = $this->get($name);
+        if ($role === null) {
+            return;
         }
 
-        foreach ($this->roles as $role) {
-            $role->removeParent($name);
+        foreach ($role->getChildren() as $child) {
+            $role->removeChild($child);
         }
+
+        foreach ($role->getParents() as $parent) {
+            $role->removeParent($parent);
+        }
+
+        unset($this->roles[$name]);
     }
 
     public function add(string $name): void

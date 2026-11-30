@@ -58,6 +58,10 @@ class Rbac
     public function removeRole(string $name): void
     {
         $this->roles->remove($name);
+
+        foreach ($this->users->all() as $user) {
+            $user->removeRole($name);
+        }
     }
 
     public function hasRole(string $name): bool

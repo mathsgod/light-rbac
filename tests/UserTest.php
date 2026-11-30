@@ -121,7 +121,7 @@ final class UserTest extends TestCase
         $user->addRole("admin");
         $user->addRole("admin");
 
-        $this->assertCount(1, $user->roles);
+        $this->assertCount(1, $user->getRoles());
     }
 
     public function testGetRoles(): void

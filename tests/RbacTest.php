@@ -121,4 +121,37 @@ final class RbacTest extends TestCase
         $permissions = $rbac->getPermissions();
         $this->assertCount(1, array_keys($permissions, "post:read"));
     }
+
+    public function testRemovingAssignedRoleRevokesAccessAcrossRecreation(): void
+    {
+        $rbac = new Light\Rbac\Rbac();
+        $editor = $rbac->addRole("editor");
+        $editor->addPermission("post:write");
+        $editor->addChild("reader");
+        $admin = $rbac->addRole("admin");
+        $admin->addChild($editor);
+        $reader = $rbac->getRole("reader");
+        $reader->addPermission("post:read");
+        $user = $rbac->addUser("alice", ["editor", "reader"]);
+        $otherUser = $rbac->addUser("bob", ["editor"]);
+        $adminUser = $rbac->addUser("charlie", ["admin"]);
+
+        $rbac->removeRole("editor");
+
+        $this->assertFalse($user->hasRole("editor"));
+        $this->assertFalse($user->is("editor"));
+        $this->assertSame([$reader], $user->getRoles());
+        $this->assertFalse($user->can("post:write"));
+        $this->assertTrue($user->can("post:read"));
+        $this->assertFalse($otherUser->can("post:write"));
+        $this->assertFalse($adminUser->can("post:write"));
+        $this->assertSame([], $admin->getChildren());
+        $this->assertSame([], $reader->getParents());
+        $this->assertSame([], $editor->getChildren());
+        $this->assertSame([], $editor->getParents());
+
+        $rbac->addRole("editor")->addPermission("post:write");
+        $this->assertFalse($user->can("post:write"));
+        $this->assertFalse($otherUser->can("post:write"));
+    }
 }

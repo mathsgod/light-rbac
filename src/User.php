@@ -9,7 +9,7 @@ class User
     private Rbac $rbac;
     public readonly string $name;
 
-    public array $roles = [];
+    private array $roles = [];
     private array $permissions = [];
 
     public function __construct(Rbac $rbac, string $name)
@@ -44,7 +44,7 @@ class User
 
     public function is(string $role): bool
     {
-        if (in_array($role, $this->roles)) {
+        if (in_array($role, $this->roles, true)) {
             return true;
         }
 
@@ -58,7 +58,7 @@ class User
 
     public function hasRole(string $role): bool
     {
-        return in_array($role, $this->roles);
+        return in_array($role, $this->roles, true);
     }
 
     public function addRole(Role|string $role): static
@@ -67,7 +67,7 @@ class User
             $role = $role->getName();
         }
 
-        if (in_array($role, $this->roles)) {
+        if (in_array($role, $this->roles, true)) {
             return $this;
         }
 
@@ -86,7 +86,7 @@ class User
             $role = $role->getName();
         }
 
-        $key = array_search($role, $this->roles);
+        $key = array_search($role, $this->roles, true);
         if ($key !== false) {
             unset($this->roles[$key]);
         }
@@ -96,11 +96,11 @@ class User
     public function can(string $permission): bool
     {
         $permission_seprator  = $this->rbac->getPermissionSeparator();
-        if (in_array("*", $this->permissions)) {
+        if (in_array("*", $this->permissions, true)) {
             return true;
         }
 
-        if (in_array($permission, $this->permissions)) {
+        if (in_array($permission, $this->permissions, true)) {
             return true;
         }
 
@@ -109,18 +109,25 @@ class User
 
         while (count($parts) > 1) {
             array_pop($parts);
-            if (in_array(implode($permission_seprator, $parts) . $permission_seprator . "*", $this->permissions)) {
+            if (in_array(implode($permission_seprator, $parts) . $permission_seprator . "*", $this->permissions, true)) {
                 return true;
             }
         }
 
-        foreach ($this->roles as $role) {
-            $role = $this->rbac->getRole($role);
+        foreach ($this->getRoles() as $role) {
             if ($role->can($permission)) {
                 return true;
             }
         }
         return false;
+    }
+
+    public function removePermission(string $permission): void
+    {
+        $key = array_search($permission, $this->permissions, true);
+        if ($key !== false) {
+            unset($this->permissions[$key]);
+        }
     }
 
     /** @return string[] */

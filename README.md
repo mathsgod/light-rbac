@@ -46,6 +46,8 @@ Use `addPermission()` to grant a permission directly to a role or user. Adding t
 
 The `$permissions` property is private on both `Role` and `User`. If your code accessed it directly, use `addPermission()` to add entries and `getPermissions(false)` to read the directly assigned permissions. Call `getPermissions()` to also include permissions from child roles for a role, or from assigned roles for a user.
 
+Use `removePermission()` on a role or user to remove an exact, directly assigned permission string. Access can still come from another direct grant, a wildcard, or an inherited role.
+
 ### Wildcard Permissions
 
 Use `*` to grant all permissions:
@@ -83,6 +85,8 @@ $rbac->hasRole('admin');    // true
 $rbac->removeRole('admin');
 ```
 
+Removing a role also removes its hierarchy links and its assignments to registered users. Creating a role with the same name does not restore those assignments.
+
 ### Hierarchical Roles
 
 A parent role inherits all permissions from its child roles.
@@ -95,6 +99,8 @@ $rbac->getRole('editor')->addPermission('post:read');
 
 $admin->can('post:read'); // true — inherited from child
 ```
+
+Use `getParents()` and `getChildren()` on a role, or `getRoles()` on a user, to read relationships as arrays of `Role` objects. The underlying arrays are private. Use the corresponding add and remove methods to change relationships.
 
 Multi-level hierarchies are supported:
 

@@ -68,8 +68,8 @@ final class RoleTest extends TestCase
 
         $admin->removeChild("editor");
 
-        $this->assertEmpty($admin->children);
-        $this->assertEmpty($rbac->getRole("editor")->parents);
+        $this->assertEmpty($admin->getChildren());
+        $this->assertEmpty($rbac->getRole("editor")->getParents());
     }
 
     public function testRemoveParent(): void
@@ -80,8 +80,8 @@ final class RoleTest extends TestCase
 
         $rbac->getRole("editor")->removeParent("admin");
 
-        $this->assertEmpty($admin->children);
-        $this->assertEmpty($rbac->getRole("editor")->parents);
+        $this->assertEmpty($admin->getChildren());
+        $this->assertEmpty($rbac->getRole("editor")->getParents());
     }
 
     public function testHasPermission(): void
@@ -135,8 +135,8 @@ final class RoleTest extends TestCase
 
         $editor->addParent("admin");
 
-        $this->assertContains("admin", $editor->parents);
-        $this->assertContains("editor", $admin->children);
+        $this->assertSame([$admin], $editor->getParents());
+        $this->assertSame([$editor], $admin->getChildren());
     }
 
     public function testAddParentAsObject(): void
@@ -236,7 +236,7 @@ final class RoleTest extends TestCase
         $admin->addChild("editor");
         $admin->addChild("editor");
 
-        $this->assertCount(1, $admin->children);
+        $this->assertCount(1, $admin->getChildren());
     }
 
     public function testMultiLevelHierarchyCan(): void
@@ -258,7 +258,7 @@ final class RoleTest extends TestCase
 
         $rbac->removeRole("editor");
 
-        $this->assertEmpty($admin->children);
+        $this->assertEmpty($admin->getChildren());
     }
 
     public function testAstriskPermissions(): void
@@ -272,5 +272,42 @@ final class RoleTest extends TestCase
         $editor->addPermission("post:*");
 
         $this->assertTrue($editor->can("post:create"));
+    }
+
+    public function testSelfInheritanceLeavesTheRoleUnchanged(): void
+    {
+        $rbac = new Light\Rbac\Rbac();
+        $role = $rbac->addRole("editor");
+
+        foreach (["addChild", "addParent"] as $method) {
+            try {
+                $role->$method($role);
+                $this->fail("Expected self-inheritance to be rejected");
+            } catch (\Exception $exception) {
+                $this->assertStringContainsString("Cyclic role inheritance", $exception->getMessage());
+            }
+
+            $this->assertSame([], $role->getChildren());
+            $this->assertSame([], $role->getParents());
+        }
+    }
+
+    public function testNumericRoleNamesAreComparedAsStrings(): void
+    {
+        $rbac = new Light\Rbac\Rbac();
+        $first = $rbac->addRole("01");
+        $second = $rbac->addRole("1");
+        $user = $rbac->addUser("alice", ["01"]);
+
+        $this->assertFalse($user->hasRole("1"));
+        $this->assertFalse($user->is("1"));
+        $first->addChild($second);
+        $first->removeChild("01");
+        $this->assertSame([$second], $first->getChildren());
+        $this->assertTrue($user->is("1"));
+        $user->removeRole("1");
+        $this->assertSame([$first], $user->getRoles());
+        $user->addRole($second);
+        $this->assertSame([$first, $second], $user->getRoles());
     }
 }
